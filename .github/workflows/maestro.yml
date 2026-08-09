@@ -5,6 +5,14 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  workflow_dispatch:
+  # Nightly, because this suite's results feed flake detection and a push-only
+  # trigger produces no history between pushes. An emulator suite is also the
+  # one most likely to break without anyone touching it - a new Android image,
+  # a slower runner - and a schedule is what turns that into a dated signal
+  # rather than a surprise months later.
+  schedule:
+    - cron: "41 3 * * *"
 
 jobs:
   maestro-tests:
@@ -67,3 +75,39 @@ jobs:
             maestro-results.xml
             ~/.maestro/tests/
           retention-days: 30
+
+      # A fork has no access to repository secrets, so this would otherwise fail
+      # every pull request from one with an empty connection string. Checking by
+      # presence and skipping cleanly is the difference between "we could not
+      # record this" and a red build for something a contributor cannot fix.
+      - name: Check whether the TestPulse secret exists
+        id: testpulse_secret
+        if: always() && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          TESTPULSE_DATABASE_URL: ${{ secrets.TESTPULSE_DATABASE_URL }}
+        run: |
+          if [[ -n "${TESTPULSE_DATABASE_URL}" ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::TESTPULSE_DATABASE_URL is absent; mobile results were not ingested."
+          fi
+
+      # always(), because a failed emulator run is the data point that matters
+      # most - ingesting only green runs would mean the flake history describes
+      # a suite that never fails.
+      #
+      # Not on pull requests: a branch that may never merge would pollute the
+      # history, and the resulting flake numbers would describe code nobody runs.
+      - name: Record the run in TestPulse
+        if: always() && github.event_name != 'pull_request' && steps.testpulse_secret.outputs.present == 'true'
+        continue-on-error: true
+        uses: Mohanad49/testpulse@main
+        with:
+          path: maestro-results.xml
+          format: junit
+          suite: wikipedia-maestro
+          database-url: ${{ secrets.TESTPULSE_DATABASE_URL }}
+          dashboard-url: https://testpulse-eight.vercel.app
+          comment: "false"

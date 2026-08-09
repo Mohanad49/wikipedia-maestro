@@ -89,9 +89,22 @@ maestro studio                                    # inspect the live view tree
 ## CI
 
 `reactivecircus/android-emulator-runner` on a GitHub-hosted runner, on every push and
-pull request. The job enables KVM, downloads a pinned Wikipedia APK from F-Droid, boots a
-Pixel 6 / API 33 emulator with animations disabled, installs the APK and runs the suite
-with JUnit output.
+pull request **and nightly**. The job enables KVM, downloads a pinned Wikipedia APK from
+F-Droid, boots a Pixel 6 / API 33 emulator with animations disabled, installs the APK and
+runs the suite with JUnit output, which is then ingested into
+[TestPulse](https://github.com/Mohanad49/testpulse).
+
+The schedule is not decoration. Flake detection needs history, and a push-only trigger
+produces none between pushes — this suite went two months without a run. An emulator suite
+is also the one most likely to break with nobody touching it, because a new system image
+or a slower runner is enough; nightly is what turns that into a dated signal instead of a
+surprise found months later.
+
+Ingest runs on `always()`, so a red run is recorded too — a flake history assembled only
+from green runs describes a suite that never fails. It is skipped on pull requests, where
+a branch that may never merge would pollute the history, and it checks the secret by
+presence first so a fork PR gets a warning rather than a red build for a credential it
+cannot have.
 
 Two details in that workflow are there because of what went wrong getting it green:
 
