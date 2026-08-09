@@ -106,6 +106,22 @@ a branch that may never merge would pollute the history, and it checks the secre
 presence first so a fork PR gets a warning rather than a red build for a credential it
 cannot have.
 
+**CI runs `.maestro/tests/`, not `run_all.yaml`, and that is the whole reason the data is
+usable.** `run_all.yaml` chains the three journeys with `runFlow`, which Maestro reports
+as a single JUnit test case:
+
+```xml
+<testsuite tests="1" time="183.302">
+  <testcase id="run_all" name="run_all" file=".maestro/run_all.yaml" time="183.242"/>
+</testsuite>
+```
+
+One case, one duration, one verdict. If `language_switch` starts failing intermittently,
+that arrives downstream as *`run_all` is flaky* — which identifies nothing and cannot be
+acted on. Pointing at the directory gives each journey its own test id, its own history
+and its own flake verdict, and turns one meaningless 183 s number into three honest ones.
+`run_all.yaml` stays for local use, where a single pass/fail is exactly what you want.
+
 Two details in that workflow are there because of what went wrong getting it green:
 
 - **`captive_portal_detection_enabled` is turned off before the run.** A fresh emulator

@@ -64,7 +64,22 @@ jobs:
             sleep 15
 
             echo "Running Maestro flows..."
-            ~/.maestro/bin/maestro test .maestro/run_all.yaml --format junit --output maestro-results.xml
+            # The tests directory, not run_all.yaml, and the difference matters
+            # downstream.
+            #
+            # run_all.yaml chains the three journeys with `runFlow`, so Maestro
+            # reports the lot as ONE JUnit test case named `run_all`. That is
+            # fine for a local pass/fail, and useless as flake data: if
+            # language_switch starts failing intermittently, TestPulse sees
+            # `run_all` flaking and cannot say which journey did it. Duration
+            # metrics collapse the same way - one 183s number instead of three
+            # honest ones.
+            #
+            # Pointing at the directory runs each flow as its own test case, so
+            # each journey gets its own identity, history and flake verdict.
+            # Subflows live in .maestro/subflows/ and are deliberately not in
+            # here, so nothing tries to run them standalone.
+            ~/.maestro/bin/maestro test .maestro/tests/ --format junit --output maestro-results.xml
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
