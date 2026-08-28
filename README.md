@@ -1,4 +1,4 @@
-# Wikipedia Android — Mobile UI Automation
+# Wikipedia Android: Mobile UI Automation
 
 [![Maestro Mobile Tests](https://github.com/Mohanad49/wikipedia-maestro/actions/workflows/maestro.yml/badge.svg)](https://github.com/Mohanad49/wikipedia-maestro/actions/workflows/maestro.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -8,7 +8,7 @@ Mobile UI tests for the
 [Maestro](https://maestro.mobile.dev/) and run on a real Android emulator in CI.
 
 The app under test is a genuine open-source production app pulled from F-Droid at a
-pinned version — not a demo built to be automated. Its onboarding changes between
+pinned version, not a demo built to be automated. Its onboarding changes between
 releases, its search results are network-dependent, and nothing in it was designed to
 make a test's life easier. That is the whole reason it is the target.
 
@@ -28,7 +28,7 @@ because "we use Appium" is still the default answer in most QA job descriptions.
 
 Maestro's implicit waiting is the part that matters. Most mobile flakiness is a race
 between the test and an animation, and Appium makes avoiding that race the test author's
-job on every single interaction — so it gets forgotten, and the suite develops an
+job on every single interaction, so it gets forgotten, and the suite develops an
 intermittent failure nobody can reproduce locally. Maestro retries and waits by default,
 which removes the entire category.
 
@@ -45,12 +45,12 @@ having run.
 |---|---|
 | `search_article` | Search for *Albert Einstein*, open the article, confirm the title rendered and the body scrolls |
 | `reading_list` | Search for *Nikola Tesla*, save the article, confirm the control flips to **Remove from Saved** |
-| `language_switch` | Add Arabic in settings and confirm the UI shows **العربية** — a right-to-left script, which is where localisation actually breaks |
+| `language_switch` | Add Arabic in settings and confirm the UI shows **العربية**: a right-to-left script, which is where localisation actually breaks |
 
 Two things in these are deliberate.
 
 **Assertions are on state, not on toasts.** `reading_list` does not assert that a
-"Saved" snackbar appeared. It asserts the save control now reads *Remove from Saved* — a
+"Saved" snackbar appeared. It asserts the save control now reads *Remove from Saved*: a
 persistent fact about the app, not a message that vanishes after two seconds and turns
 the test into a race.
 
@@ -95,12 +95,12 @@ runs the suite with JUnit output, which is then ingested into
 [TestPulse](https://github.com/Mohanad49/testpulse).
 
 The schedule is not decoration. Flake detection needs history, and a push-only trigger
-produces none between pushes — this suite went two months without a run. An emulator suite
+produces none between pushes, this suite went two months without a run. An emulator suite
 is also the one most likely to break with nobody touching it, because a new system image
 or a slower runner is enough; nightly is what turns that into a dated signal instead of a
 surprise found months later.
 
-Ingest runs on `always()`, so a red run is recorded too — a flake history assembled only
+Ingest runs on `always()`, so a red run is recorded too, a flake history assembled only
 from green runs describes a suite that never fails. It is skipped on pull requests, where
 a branch that may never merge would pollute the history, and it checks the secret by
 presence first so a fork PR gets a warning rather than a red build for a credential it
@@ -117,7 +117,7 @@ as a single JUnit test case:
 ```
 
 One case, one duration, one verdict. If `language_switch` starts failing intermittently,
-that arrives downstream as *`run_all` is flaky* — which identifies nothing and cannot be
+that arrives downstream as *`run_all` is flaky*, which identifies nothing and cannot be
 acted on. Pointing at the directory gives each journey its own test id, its own history
 and its own flake verdict, and turns one meaningless 183 s number into three honest ones.
 `run_all.yaml` stays for local use, where a single pass/fail is exactly what you want.
@@ -126,7 +126,7 @@ Two details in that workflow are there because of what went wrong getting it gre
 
 - **`captive_portal_detection_enabled` is turned off before the run.** A fresh emulator
   tries to reach Google's connectivity-check endpoint, and until it gives up, the app's
-  own network calls behave unpredictably — which showed up as an article that
+  own network calls behave unpredictably, which showed up as an article that
   intermittently failed to load and looked exactly like a flaky assertion. It went in
   under the commit message *"Fixing CI Timeout"*, which is what it looked like at the
   time.
