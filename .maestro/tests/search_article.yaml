@@ -3,16 +3,10 @@ appId: org.wikipedia
 - runFlow: ../subflows/launch_and_onboard.yaml
 - runFlow: ../subflows/navigate_to_search.yaml
 
-- tapOn:
-    id: "search_card"
-
-- inputText: "Albert Einstein"
-
-- waitForAnimationToEnd
-
-- tapOn:
-    text: "Albert Einstein"
-    index: 1
+- runFlow:
+    file: ../subflows/open_search_result.yaml
+    env:
+      QUERY: "Albert Einstein"
 
 - waitForAnimationToEnd
 

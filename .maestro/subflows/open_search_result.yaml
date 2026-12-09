@@ -1,0 +1,39 @@
+appId: org.wikipedia
+---
+# Searches for ${QUERY} and opens the article of that exact title.
+#
+# Wikipedia runs a server-side search experiment that installs get at random.
+# It can show a "BETA: A new way to search" introduction instead of the search
+# field (open_search_field.yaml backs out of it). On those installs the first
+# tap on a suggestion opens a results page with a "Sourced from human written
+# Wikipedia articles" panel, not the article, so the tap is retried until the
+# article's Save action shows.
+# An article can open under an "Introducing Wikipedia games" dialog and a toolbar
+# tip, which hide Save from the view hierarchy, so both are dismissed first.
+- runFlow: open_search_field.yaml
+
+- inputText: ${QUERY}
+
+# Fail here, with a clear message, if the text did not reach the search field.
+- assertVisible:
+    id: "search_src_text"
+    text: ${QUERY}
+
+- waitForAnimationToEnd
+
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          text: ${QUERY}
+          index: 1
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "Close"
+          optional: true
+      - tapOn:
+          text: "Got it"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Save"
+          timeout: 15000

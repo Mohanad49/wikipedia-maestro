@@ -67,7 +67,9 @@ whatever the previous flow left behind.
 .maestro/
 ├── subflows/
 │   ├── launch_and_onboard.yaml    launch with cleared state, dismiss whatever onboarding appears
-│   └── navigate_to_search.yaml    open the search surface
+│   ├── navigate_to_search.yaml    open the search surface
+│   ├── open_search_field.yaml     open the search field, backing out of the beta search introduction
+│   └── open_search_result.yaml    search for QUERY and open that article, through the beta results page if it appears
 ├── tests/
 │   ├── search_article.yaml
 │   ├── reading_list.yaml
