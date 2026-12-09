@@ -1,0 +1,20 @@
+appId: org.wikipedia
+---
+# Opens the search field from the Search tab.
+#
+# Wikipedia runs a server-side experiment that sometimes shows a "BETA: A new
+# way to search" introduction instead of the search field, even with the APK
+# pinned. Typed text then goes nowhere, and one of its example questions can end
+# up as the query. Which installs get it is random, so a flow that ignores it
+# fails most nights and passes now and then. Backing out of the introduction and
+# tapping again opens the normal search field without opting into the beta.
+- tapOn: "Search Wikipedia"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "A new way to search"
+    commands:
+      - back
+      - waitForAnimationToEnd
+      - tapOn: "Search Wikipedia"
+      - waitForAnimationToEnd
