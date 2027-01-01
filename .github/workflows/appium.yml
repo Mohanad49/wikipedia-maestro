@@ -1,0 +1,117 @@
+name: Appium Mobile Tests
+
+# The Appium port of two of the Maestro flows, on the same triggers, the same
+# APK and the same emulator as maestro.yml, so that the two can be compared.
+#
+# A separate workflow rather than a second job in maestro.yml: each suite gets
+# its own badge and its own red or green, and nothing here can affect what the
+# Maestro run sends to TestPulse. These results are not ingested anywhere yet.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  appium-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      APPIUM_VERSION: "4.1.0"
+      UIAUTOMATOR2_DRIVER_VERSION: "10.8.8"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0660", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 666 /dev/kvm
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: appium/pom.xml
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # Both versions are pinned. The driver is released separately from the
+      # server and far more often, so an unpinned install could change the tool
+      # under the tests from one night to the next.
+      - name: Install Appium and the UiAutomator2 driver
+        run: |
+          npm install -g "appium@${APPIUM_VERSION}"
+          appium driver install --source=npm "appium-uiautomator2-driver@${UIAUTOMATOR2_DRIVER_VERSION}"
+
+      # Before the emulator boots, so a compile error fails in a minute.
+      - name: Compile the tests
+        run: mvn -B -f appium/pom.xml test-compile
+
+      - name: Download Wikipedia APK
+        run: |
+          curl -L --fail -o wikipedia.apk \
+            "https://f-droid.org/repo/org.wikipedia_50590.apk"
+          ls -la wikipedia.apk
+
+      # The emulator settings and the preparation are the ones in maestro.yml.
+      # The tests start and stop the Appium server themselves.
+      - name: Run Appium tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            # On a slow start Android can open its own "Pixel Launcher isn't
+            # responding" or "System UI isn't responding" dialog over the app, and
+            # every test fails on it. With this setting Android closes the frozen
+            # app instead. That includes Wikipedia, so if it freezes or crashes
+            # its test still fails.
+            adb shell settings put global hide_error_dialogs 1
+
+            echo "Waiting for network to stabilize..."
+            sleep 30
+
+            echo "Disabling captive portal check..."
+            adb shell settings put global captive_portal_detection_enabled 0
+
+            echo "Installing Wikipedia APK..."
+            adb install wikipedia.apk
+
+            echo "Waiting for app to be ready..."
+            sleep 15
+
+            echo "Running Appium tests..."
+            mvn -B -f appium/pom.xml test
+
+      # JUnit XML for both tests, the server log, and for a failed test a
+      # screenshot and the page source at the moment it failed.
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appium-test-results
+          path: |
+            appium/target/surefire-reports/TEST-*.xml
+            appium/target/appium.log
+            appium/target/failures/
+          retention-days: 30

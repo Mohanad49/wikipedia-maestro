@@ -51,6 +51,13 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
+            # On a slow start Android can open its own "Pixel Launcher isn't
+            # responding" or "System UI isn't responding" dialog over the app, and
+            # every test fails on it. With this setting Android closes the frozen
+            # app instead. That includes Wikipedia, so if it freezes or crashes
+            # its test still fails.
+            adb shell settings put global hide_error_dialogs 1
+
             echo "Waiting for network to stabilize..."
             sleep 30
 
